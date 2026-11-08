@@ -5,7 +5,7 @@ PATH
       capybara (>= 3.37)
       rack (>= 2.2)
       rb_sys (~> 0.9)
-      rusty_racer (= 0.2.5)
+      rusty_racer (= 0.2.7)
 
 GEM
   remote: https://rubygems.org/
@@ -372,15 +372,15 @@ GEM
     ruby-progressbar (1.13.0)
     ruby2_keywords (0.0.5)
     rubyzip (3.2.2)
-    rusty_racer (0.2.5)
+    rusty_racer (0.2.7)
       rb_sys (~> 0.9)
-    rusty_racer (0.2.5-aarch64-linux)
+    rusty_racer (0.2.7-aarch64-linux)
       rb_sys (~> 0.9)
-    rusty_racer (0.2.5-arm64-darwin)
+    rusty_racer (0.2.7-arm64-darwin)
       rb_sys (~> 0.9)
-    rusty_racer (0.2.5-x86_64-darwin)
+    rusty_racer (0.2.7-x86_64-darwin)
       rb_sys (~> 0.9)
-    rusty_racer (0.2.5-x86_64-linux)
+    rusty_racer (0.2.7-x86_64-linux)
       rb_sys (~> 0.9)
     sanitize (7.0.0)
       crass (~> 1.0.2)
@@ -654,11 +654,11 @@ CHECKSUMS
   ruby-progressbar (1.13.0) sha256=80fc9c47a9b640d6834e0dc7b3c94c9df37f08cb072b7761e4a71e22cff29b33
   ruby2_keywords (0.0.5) sha256=ffd13740c573b7301cf7a2e61fc857b2a8e3d3aff32545d6f8300d8bae10e3ef
   rubyzip (3.2.2) sha256=c0ed99385f0625415c8f05bcae33fe649ed2952894a95ff8b08f26ca57ea5b3c
-  rusty_racer (0.2.5) sha256=46c7415ff2ac34cc62808e3d1ca59ad6401e933d98e9962156e1cbff95f0dc03
-  rusty_racer (0.2.5-aarch64-linux) sha256=a1eeab5c289bc5c701030f7ab69d2ac6f73ad387be5ee6e56b2f944852001c30
-  rusty_racer (0.2.5-arm64-darwin) sha256=71ef88c6303c2cec9382a0a179c6ae03bde581a58a0bdf5bbfb4c3c5c38254b1
-  rusty_racer (0.2.5-x86_64-darwin) sha256=cfd0e6138fb4a8e65bf3e754597a8f45ce3e61e32680adb6c0a6beffb7e924c8
-  rusty_racer (0.2.5-x86_64-linux) sha256=006020dc027682d34d375b58584e8c5da2acb7014811b829c3be64adbfe4156a
+  rusty_racer (0.2.7) sha256=b12925350e594dba2127d5f78b7f06fd1f6db60a354b0603e0992818e2c897db
+  rusty_racer (0.2.7-aarch64-linux) sha256=41470615544f1b019c4ea1a32685ae6d050adff47eea0d77788a9766d6e44e30
+  rusty_racer (0.2.7-arm64-darwin) sha256=19aaf539b55bdfb82efe9054d0f239e4379fcfc2730aa8bb327574c65692f8f1
+  rusty_racer (0.2.7-x86_64-darwin) sha256=e51303de715134d5ff7d1d60fdd1828a667c08ce322614e06f049419444d0072
+  rusty_racer (0.2.7-x86_64-linux) sha256=6278639e1629a61319491f70fdc6f1ecd62aea442e92071a8fcd80ad4f0a42b2
   sanitize (7.0.0) sha256=269d1b9d7326e69307723af5643ec032ff86ad616e72a3b36d301ac75a273984
   securerandom (0.4.1) sha256=cc5193d414a4341b6e225f0cb4446aceca8e50d5e1888743fac16987638ea0b1
   selenium-webdriver (4.43.0) sha256=a634377b964b701c6ac0a009ce3a08fa34ec1e1e7fe9a6d57e3088d14529a65c
