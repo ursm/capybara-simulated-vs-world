@@ -14,7 +14,7 @@ APP="$ROOT/apps/mastodon"
 cd "$APP"
 
 # Mastodon's `.ruby-version` pins 4.0.3 exactly; mise has it available.
-RUBY_VERSION=3.4.7
+RUBY_VERSION=3.4.12
 NODE_VERSION=24.10.0
 
 if command -v mise >/dev/null 2>&1; then

@@ -64,7 +64,7 @@ export SKIP_JS_BUILD=1
 # Same per-script Ruby pin as bin/run-redmine. Forem's `.ruby-version`
 # is "3.3.0" but `Gemfile.forem` strips the exact-match pin so
 # any 3.3.x works.
-RUBY_VERSION=3.3.11
+RUBY_VERSION=3.3.13
 if command -v mise >/dev/null 2>&1; then
   ruby_wrap() { mise exec "ruby@$RUBY_VERSION" -- "$@"; }
 else

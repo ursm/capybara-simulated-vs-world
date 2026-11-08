@@ -14,7 +14,7 @@ APP="$ROOT/apps/discourse"
 cd "$APP"
 
 # Discourse pins `ruby "~> 3.4"`; mise's prebuilt 3.4.x line works.
-RUBY_VERSION=3.4.6
+RUBY_VERSION=3.4.12
 NODE_VERSION=24.15.0
 
 if command -v mise >/dev/null 2>&1; then

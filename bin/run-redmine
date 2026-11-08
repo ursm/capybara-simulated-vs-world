@@ -58,7 +58,7 @@ fi
 # own install of the right Ruby; in CI `actions/setup-ruby` already
 # put the matching Ruby on PATH and mise isn't installed, so we just
 # pass through.
-RUBY_VERSION=3.4.9
+RUBY_VERSION=3.4.12
 if command -v mise >/dev/null 2>&1; then
   exec mise exec "ruby@$RUBY_VERSION" -- bundle exec bin/rails test "$@"
 fi
