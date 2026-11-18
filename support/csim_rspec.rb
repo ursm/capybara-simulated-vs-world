@@ -614,20 +614,20 @@ RSpec.configure do |config|
       if defined?(::PageObjects::CDP)
         cdp_shim = Module.new {
           def with_slow_upload
-            page.execute_script('globalThis.__csimSlowUploadActive = true')
+            page.driver.browser.slow_uploads = true
             begin
               yield
             ensure
-              page.execute_script('globalThis.__csimSlowUploadActive = false; globalThis.__csimDrainSlowUploads();')
+              page.driver.browser.slow_uploads = false
             end
           end
 
           def with_network_disconnected
-            page.execute_script('__csimSetOnline(false)')
+            page.driver.browser.online = false
             begin
               yield
             ensure
-              page.execute_script('__csimSetOnline(true)')
+              page.driver.browser.online = true
             end
           end
         }
@@ -637,12 +637,12 @@ RSpec.configure do |config|
       if defined?(::SystemHelpers)
         webauthn_shim = Module.new {
           def with_virtual_authenticator(options = {})
-            opts_json = ::JSON.dump(options)
-            handle = page.evaluate_script("__csimWebauthnAddVirtualAuthenticator(#{opts_json})")
+            webauthn = page.driver.browser.webauthn
+            handle = webauthn.add_virtual_authenticator(options)
             begin
               yield(Capybara::Simulated::CdpClientShim.new(page), handle)
             ensure
-              page.execute_script("__csimWebauthnRemoveVirtualAuthenticator(#{::JSON.dump(handle)})")
+              webauthn.remove_virtual_authenticator(handle)
             end
           end
         }
@@ -658,6 +658,8 @@ RSpec.configure do |config|
       Capybara::Simulated.const_set(:CdpClientShim, Class.new {
         def initialize(page) = (@page = page)
 
+        def webauthn = @page.driver.browser.webauthn
+
         def send_message(method, params: nil)
           h = (params || {}).each_with_object({}) {|(k, v), o| o[k.to_s] = v }
           # Non-WebAuthn CDP messages are quiet no-ops — apps probe
@@ -670,24 +672,16 @@ RSpec.configure do |config|
                'WebAuthn.setAutomaticPresenceSimulation'
             nil
           when 'WebAuthn.addCredential'
-            @page.execute_script(
-              "__csimWebauthnAddCredential(#{::JSON.dump(h['authenticatorId'])}, #{::JSON.dump(h['credential'])})"
-            )
+            webauthn.add_credential(h['authenticatorId'], h['credential'])
           when 'WebAuthn.removeCredential'
-            @page.execute_script(
-              "__csimWebauthnRemoveCredential(#{::JSON.dump(h['authenticatorId'])}, #{::JSON.dump(h['credentialId'])})"
-            )
+            webauthn.remove_credential(h['authenticatorId'], h['credentialId'])
           when 'WebAuthn.getCredentials'
-            return {'credentials' => @page.evaluate_script("__csimWebauthnGetCredentials(#{::JSON.dump(h['authenticatorId'])})")}
+            return {'credentials' => webauthn.get_credentials(h['authenticatorId'])}
           when 'WebAuthn.setUserVerified'
-            @page.execute_script(
-              "__csimWebauthnSetUserVerified(#{::JSON.dump(h['authenticatorId'])}, #{::JSON.dump(!!h['isUserVerified'])})"
-            )
+            webauthn.set_user_verified(h['authenticatorId'], h['isUserVerified'])
           when 'WebAuthn.clearCredentials'
-            (@page.evaluate_script("__csimWebauthnGetCredentials(#{::JSON.dump(h['authenticatorId'])})") || []).each do |c|
-              @page.execute_script(
-                "__csimWebauthnRemoveCredential(#{::JSON.dump(h['authenticatorId'])}, #{::JSON.dump(c['credentialId'])})"
-              )
+            webauthn.get_credentials(h['authenticatorId']).each do |c|
+              webauthn.remove_credential(h['authenticatorId'], c['credentialId'])
             end
           else
             raise ArgumentError, "Unknown WebAuthn CDP method: #{method}"
