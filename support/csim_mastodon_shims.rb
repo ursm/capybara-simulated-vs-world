@@ -35,6 +35,10 @@ Capybara::Simulated::Driver.prepend(CsimPlaywrightCompat::WithPlaywrightPage)
 # that fill it in (`new_statuses_spec`, `report_interface_spec`,
 # `share_entrypoint_spec`).
 module CsimMastodonViewport
+  # Mastodon's streaming specs talk to a real Node streaming server at `localhost:4020` (spec/rails_helper.rb
+  # `STREAMING_API_BASE_URL`), which is no host of the app's: capybara-simulated sends nothing to the network by default,
+  # so this suite lets that one host through (`external_network: ['localhost:4020']`) where the driver has the option.
+  EXTERNAL_NETWORK = Capybara::Simulated::Driver.instance_method(:initialize).parameters.any? {|_, name| name == :external_network }
   # Mastodon's UI gates the compose-side-panel render on
   # `useBreakpoint('full')` ≡ viewport ≤ 1174. Match Playwright's
   # 1280×720 default so `form.compose-form` actually renders for
@@ -50,6 +54,10 @@ module CsimMastodonViewport
   # reset too — otherwise the viewport default kicks back to 1024
   # for the second `:js` test onward and the side panel goes hidden.
   def initialize(*a, **kw)
+    if CsimMastodonViewport::EXTERNAL_NETWORK
+      streaming = defined?(STREAMING_HOST) ? "#{STREAMING_HOST}:#{STREAMING_PORT}" : 'localhost:4020'
+      kw = kw.merge(external_network: [streaming])
+    end
     super
     browser.set_viewport(1280, 720)
   end
