@@ -5,7 +5,7 @@ PATH
       capybara (>= 3.37)
       rack (>= 2.2)
       rb_sys (~> 0.9)
-      rusty_racer (= 0.2.8)
+      rusty_racer (= 0.2.9)
 
 GEM
   remote: https://rubygems.org/
@@ -640,13 +640,13 @@ GEM
       logger
     ruby2_keywords (0.0.5)
     rubyzip (3.3.0)
-    rusty_racer (0.2.8-aarch64-linux)
+    rusty_racer (0.2.9-aarch64-linux)
       rb_sys (~> 0.9)
-    rusty_racer (0.2.8-arm64-darwin)
+    rusty_racer (0.2.9-arm64-darwin)
       rb_sys (~> 0.9)
-    rusty_racer (0.2.8-x86_64-darwin)
+    rusty_racer (0.2.9-x86_64-darwin)
       rb_sys (~> 0.9)
-    rusty_racer (0.2.8-x86_64-linux)
+    rusty_racer (0.2.9-x86_64-linux)
       rb_sys (~> 0.9)
     sanitize (7.0.0)
       crass (~> 1.0.2)
