@@ -81,6 +81,19 @@
 - test: "Filters date time filters time with single selector filters courses by starting at"
   reason: "Flatpickr debounce timing — filter picker shares the same controller"
 
+# ── A race the test loses once the rendering update runs on time ──
+- test: "HasOneField omits parent record hides the belongs_to field pointing back to the parent on the embedded show page"
+  reason: |
+    After `scroll_to first_tab_group` the rendering update the scroll
+    owes runs; its IntersectionObserver loads the lazy turbo-frame
+    `has_one_field_show_fish`, which holds a second tab switcher, so
+    `click_tab`'s find is Ambiguous. Chrome passes only because
+    Capybara queries before Puma answers the frame's fetch (with a
+    2 s wait Chrome shows 2 switchers too); IO firing at the next
+    update is what Chrome and Firefox do (1 ms after the scroll).
+    Driver-timing dependent, not a driver bug (render-residue review,
+    2026-12-10).
+
 # ── CodeMirror: real layout engine needed for `.CodeMirror-code` content rendering ──
 #
 # CodeMirror initializes via `CodeMirror.fromTextArea(ta)` which builds
