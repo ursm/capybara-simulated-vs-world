@@ -1,6 +1,6 @@
 # Shared YAML expected-failures loader for `csim_rspec.rb` and
 # `csim_minitest.rb` (an entry can also be a per-test driver annotation
-# rather than a failure — csim_rspec's `fresh_http_cache:`). Reads the
+# rather than a failure — csim_rspec's `fresh_http_cache:` and `full_wait:`). Reads the
 # list at `CSIM_EXPECTED_FAILURES` and
 # splits matchers into a String-keyed hash (O(1) per-spec hit) and a
 # Regexp-only array (scanned linearly; few entries).

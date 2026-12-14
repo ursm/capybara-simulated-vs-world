@@ -1,12 +1,13 @@
 # Tests we don't expect capybara-simulated to satisfy. Each entry is
-# `{test:, reason:[, skip:][, fresh_http_cache:]}`. `test:` is
+# `{test:, reason:[, skip:][, fresh_http_cache:][, full_wait:]}`. `test:` is
 # preferred as the RSpec `full_description` (stable across upstream
 # line-number moves) but may also be a `./spec/...rb:LINE` location
 # string or a Regexp matched against either. `skip: true` skips the
 # body (no FIXED detection) for tests that leak class-level state when
 # they fail partway. `fresh_http_cache: true` is not a failure at all:
 # the example runs for real, from the cold HTTP cache a fresh
-# Playwright context starts with (see csim_rspec.rb).
+# Playwright context starts with; `full_wait: true` isn't either: it
+# runs for real, and may wait out Capybara's time (see csim_rspec.rb).
 
 # ── ProseMirror (rich) editor mode ────────────────────────────────
 # `with prosemirror editor` shared context sets composition_mode: :rich;
@@ -39,6 +40,17 @@
   reason: 'Toolbar floating panel selection-rect positioning needs layout.'
 - test: 'Composer - ProseMirror - Toolbar toolbar state updates updates the toolbar state following the cursor position'
   reason: 'Same — cursor-rect derived UI.'
+
+# ── An element of no size is not visible, as under Selenium ───────
+- test: 'Composer displays user cards in preview'
+  reason: |
+    The example looks for `#user-card` while it is an empty 624x0 box.
+    capybara-simulated's `visible?` is WebDriver's displayedness, as
+    Selenium's is in Chrome and in Firefox, where a box of no size is
+    not displayed; Playwright, which Discourse runs on, ignores size
+    here (ursm's ruling, 2026-12-14). The example ignores the answer,
+    so it passes, after the full wait.
+  full_wait: true
 
 # ── Layout-engine dependence ──────────────────────────────────────
 # We don't run a layout engine: no `getBoundingClientRect` truths,

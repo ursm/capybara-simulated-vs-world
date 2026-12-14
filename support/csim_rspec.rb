@@ -230,14 +230,14 @@ module Capybara::Simulated
 end
 
 # Expected-failure handling. Same YAML format as csim_minitest.rb's
-# (`{test:, reason:[, skip:][, fresh_http_cache:]}`); `test:` matches
+# (`{test:, reason:[, skip:][, fresh_http_cache:][, full_wait:]}`); `test:` matches
 # against either RSpec's `example.full_description` or
 # `example.location`.
 require 'rspec/core'
 require_relative 'csim_expected_failures'
 
 CSIM_STRING_FAILURES, CSIM_REGEXP_FAILURES, _ =
-  CsimExpectedFailures.load(ENV['CSIM_EXPECTED_FAILURES'], source: 'csim_rspec', extra_keys: ['skip', 'fresh_http_cache'])
+  CsimExpectedFailures.load(ENV['CSIM_EXPECTED_FAILURES'], source: 'csim_rspec', extra_keys: ['skip', 'fresh_http_cache', 'full_wait'])
 
 # `pending` (not `skip`): if the example unexpectedly passes, RSpec
 # fails it as "FIXED — the test passed; remove `pending` from it",
@@ -252,6 +252,18 @@ CSIM_STRING_FAILURES, CSIM_REGEXP_FAILURES, _ =
 # FIXED-detection on those entries; acceptable when the underlying
 # failure is permanently out-of-scope (layout-engine dependence).
 RSpec.configure do |config|
+  # Discourse's `CapybaraTimeoutExtension` (rails_helper.rb) stashes any
+  # exhaustion of Capybara's default_max_wait_time during the body in the
+  # example's metadata and re-raises it in an `after(:each)` if the example
+  # passed. This drops the stashed one first: an after-hook of the example's own
+  # group, defined as the example runs, precedes every one defined before it,
+  # wherever the host defined its own.
+  ignore_full_wait = lambda {|example|
+    example.example_group.after(:each) do |finished|
+      finished.metadata.delete(:_capybara_timeout_exception) if finished.equal?(example)
+    end
+  }
+
   config.before(:each) do |example|
     desc = example.full_description
     loc  = example.location
@@ -266,6 +278,14 @@ RSpec.configure do |config|
       Capybara::Simulated.clear_http_cache
       next
     end
+    # `full_wait: true` is not an expected failure either: the example passes,
+    # but a query whose answer it ignores waits out Capybara's default time,
+    # which Discourse's `CapybaraTimeoutExtension` would fail it for. Run it for
+    # real, without that check.
+    if matched[:full_wait]
+      ignore_full_wait.call(example)
+      next
+    end
     if matched[:skip]
       # Discourse's `after(:each)` hook does `page.execute_script(...)`
       # even on skipped examples. Without an explicit current_driver
@@ -277,27 +297,10 @@ RSpec.configure do |config|
       skip("expected failure (#{matched[:reason]})")
     else
       pending("expected failure (#{matched[:reason]})")
-      # Discourse's `CapybaraTimeoutExtension` (rails_helper.rb) stashes
-      # any Capybara default_max_wait_time exhaustion in
-      # `example.metadata[:_capybara_timeout_exception]` during the body
-      # and re-raises it in `after(:each)` if `example.exception.nil?`.
-      # RSpec's `pending` consumes the body's expected failure → exception
-      # becomes nil → the timeout extension fires and reports the test as
-      # a genuine failure even though it correctly went pending. Tag the
-      # metadata path that triggers the re-raise so listed-pending tests
-      # stay clean in suite output.
-      example.metadata[:_skip_capybara_timeout_recheck] = true
-    end
-  end
-
-  # `prepend_after` so this runs BEFORE Discourse's
-  # `CapybaraTimeoutExtension` re-raise hook (RSpec runs after-hooks in
-  # reverse-definition order; Discourse's rails_helper.rb registers
-  # theirs later than our RUBYOPT-loaded file, so theirs would
-  # otherwise fire first).
-  config.prepend_after(:each, type: :system) do |example|
-    if example.metadata[:_skip_capybara_timeout_recheck]
-      example.metadata.delete(:_capybara_timeout_exception)
+      # RSpec's `pending` consumes the body's expected failure, so to
+      # Discourse's recheck the example passed: a wait that ran out would
+      # be reported as a genuine failure.
+      ignore_full_wait.call(example)
     end
   end
 
