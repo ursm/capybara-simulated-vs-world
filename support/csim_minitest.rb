@@ -7,6 +7,33 @@
 #    expected-failures list at `CSIM_EXPECTED_FAILURES`. Track
 #    actually-passing skips and fail the run when the list grows
 #    stale.
+#
+# Under CSIM_DRIVER=real it only mends Capybara's Chrome reset (below).
+
+if ENV['CSIM_DRIVER'] == 'real'
+  # Capybara 3.40 ends every Chrome reset with CDP `Storage.clearDataForOrigin`
+  # for the origin '*', which Chrome 159 refuses ("* is not a valid URL"). The
+  # reset raised, no cookie was cleared, and each test began signed in as the
+  # last one's user: Redmine's real run failed 116 of 122. Clear the cookies
+  # browser-wide and the storage of the app server's origin instead.
+  require 'bundler/setup'
+  require 'capybara'
+  require 'capybara/selenium/driver'
+
+  Capybara::Selenium::Driver::ChromeDriver.prepend(Module.new {
+    private
+
+    def execute_cdp(cmd, params = {})
+      return super unless cmd == 'Storage.clearDataForOrigin' && params[:origin] == '*'
+
+      super('Network.clearBrowserCookies')
+      server = Capybara.current_session.server
+      super(cmd, params.merge(origin: server.base_url)) if server
+    end
+  })
+
+  return
+end
 
 return unless ENV['CSIM_DRIVER'] == 'simulated'
 
