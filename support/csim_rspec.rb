@@ -304,30 +304,62 @@ RSpec.configure do |config|
     end
   end
 
-  # Two Discourse class-level locale caches survive across examples in our
-  # serial in-process run (a fresh-process CI never sees them):
-  #
-  # 1. `JsLocaleHelper.@loaded_translations` — the base YAML bundle that
-  #    `output_MF` / `output_client_overrides` merge TranslationOverride
-  #    values into.
-  # 2. `ExtraLocalesController.@js_digests` — the compiled MF/overrides
-  #    bundle DIGEST, keyed per (site, bundle, locale). This is the
-  #    load-bearing one: the `/extra-locales/<digest>/<locale>/mf.js` URL the
-  #    page embeds comes from this cache, and `show` marks the response
-  #    `immutable_for(1.year)` when the digest matches. So a prior example
-  #    pins digest_A (no override); a later example that `fab!`s a
-  #    TranslationOverride re-emits the SAME digest_A URL, which our HTTP
-  #    asset cache then serves immutably without ever re-running `output_MF`
-  #    — the override never reaches the client (locale_spec messageformat
-  #    overrides). Discourse clears this via a TranslationOverride after-save
-  #    hook in production; the serial run needs the explicit clear.
+  # Discourse caches each translation bundle's digest for the process
+  # (`ExtraLocalesController.js_digests`), and a page embeds the
+  # `/extra-locales/<digest>/...` URL it names, answered `immutable`. The
+  # driver's HTTP cache keeps such a response across `reset!`, where
+  # Playwright's fresh context per test starts cold, so a digest that
+  # outlives the content it was taken of serves the old bytes: an
+  # override (`TranslationOverride`) made without `upsert!` — the one path
+  # that clears it — or rolled back with its example, and the test-only
+  # translations `JsLocaleHelper.set_translations` swaps in. So the cache
+  # is cleared around exactly the examples that have such content: before
+  # one that starts with overrides (a `fab!` made them), and after one that
+  # ends with them or swapped translations in — inside its transaction,
+  # before the rollback. Clearing it for every example instead made every
+  # page of every example digest the bundles again, a cost no Chrome run
+  # pays (15 s of the 98-example gate).
+  config.before(:suite) do
+    if Object.const_defined?(:JsLocaleHelper) && JsLocaleHelper.respond_to?(:set_translations)
+      # (…swapped in until the spec clears them again, which may outlast
+      # the example that swapped them — a `before_all`'s — or come first,
+      # in its own `after`, so both are kept: whether some are swapped in
+      # now, and how many swaps there have been)
+      JsLocaleHelper.singleton_class.prepend(Module.new {
+        attr_reader :csim_swapped, :csim_swaps
+
+        def set_translations(...)
+          @csim_swapped = true
+          @csim_swaps   = (@csim_swaps || 0) + 1
+          super
+        end
+
+        def clear_cache!(...)
+          @csim_swapped = false
+          super
+        end
+      })
+    end
+    # (…and as an override is saved or destroyed in the example itself,
+    # before its first page: `update_columns`, which no callback sees, is
+    # what the hooks below are for)
+    if Object.const_defined?(:TranslationOverride) && Object.const_defined?(:ExtraLocalesController)
+      clear = proc { ExtraLocalesController.clear_cache!(all_sites: true) }
+      TranslationOverride.after_save(&clear)
+      TranslationOverride.after_destroy(&clear)
+    end
+  end
+  locale_content       = -> { Object.const_defined?(:TranslationOverride) && TranslationOverride.exists? }
+  clear_locale_digests = -> { ExtraLocalesController.clear_cache!(all_sites: true) if Object.const_defined?(:ExtraLocalesController) }
+  translation_swaps    = -> { Object.const_defined?(:JsLocaleHelper) && JsLocaleHelper.respond_to?(:csim_swaps) ? [JsLocaleHelper.csim_swapped, JsLocaleHelper.csim_swaps] : [false, nil] }
+  swaps_before         = nil
   config.before(:each) do
-    if Object.const_defined?(:JsLocaleHelper)
-      Object.const_get(:JsLocaleHelper).clear_cache!
-    end
-    if Object.const_defined?(:ExtraLocalesController)
-      Object.const_get(:ExtraLocalesController).clear_cache!(all_sites: true)
-    end
+    clear_locale_digests.call if locale_content.call
+    swaps_before = translation_swaps.call.last
+  end
+  config.after(:each) do
+    swapped, swaps = translation_swaps.call
+    clear_locale_digests.call if swapped || swaps != swaps_before || locale_content.call
   end
 
   # Per-example wall-clock cap. Capybara's own `default_max_wait_time`
