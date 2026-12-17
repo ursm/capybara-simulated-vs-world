@@ -75,6 +75,15 @@ export DB_USER="${DB_USER:-postgres}"
 export LOCAL_DOMAIN="${LOCAL_DOMAIN:-localhost:3000}"
 export LOCAL_HTTPS="${LOCAL_HTTPS:-false}"
 
+# Mastodon's test env picks redis db TEST_ENV_NUMBER + 1 = 1, and so does
+# its streaming server (REDIS_DB=1). Discourse's test env hard-codes db 1
+# (and its MessageBus db 2) and flushes it after every example, so a
+# Discourse run beside this one deletes the `subscribed:timeline:<id>`
+# key the streaming server sets, and a posted status is never pushed
+# (new_statuses_spec "can be posted", either driver). REDIS_URL wins on
+# the Rails side and node inherits it.
+export REDIS_URL="${REDIS_URL:-redis://localhost:6379/9}"
+
 # Mastodon's spec_helper / capybara.rb defaults `Capybara.javascript_driver`
 # to `:playwright`. csim_rspec's `CsimDrivenBy` override picks it up
 # (playwright is in `REAL_BROWSER_DRIVERS`) and routes to `:simulated`.
