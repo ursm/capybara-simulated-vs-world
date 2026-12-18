@@ -81,6 +81,20 @@
 - test: "Filters date time filters time with single selector filters courses by starting at"
   reason: "Flatpickr debounce timing — filter picker shares the same controller"
 
+# ── Postgres row order behind an unordered query ──
+# FLAKY in every driver, so `skip: true` rather than pending (a pending
+# entry would be flagged FIXED on the runs that happen to pass).
+- test: "./spec/system/avo/tags_spec.rb:212"
+  skip: true
+  reason: |
+    The dropdown comes from `Avo::UsersController#get_users`, an
+    `User.all` with no ORDER BY, so its two "Bob" rows arrive in heap
+    order. The keys pick item 0 and the test expects `users[0]`; when
+    a vacuum between the two inserts of the example's transaction
+    gives `users[1]` the lower slot, item 0 is `users[1]`. Forcing
+    that order fails it 3/3 under Chrome+Cuprite as under csim; full
+    runs failed it 3/17 on Chrome, 5/42 on csim (misc83, 2026-12-18).
+
 # ── A wait that is Cuprite's own, inside `set` ──
 - test: "./spec/system/avo/test_helpers_spec.rb:214"
   reason: |
