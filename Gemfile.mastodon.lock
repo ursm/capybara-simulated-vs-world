@@ -10,7 +10,7 @@ GIT
 PATH
   remote: /home/ursm/Code/github.com/ursm/capybara-simulated
   specs:
-    capybara-simulated (0.11.0)
+    capybara-simulated (1.0.0)
       capybara (>= 3.37)
       rack (>= 2.2)
       rb_sys (~> 0.9)
