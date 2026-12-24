@@ -95,22 +95,6 @@
     that order fails it 3/3 under Chrome+Cuprite as under csim; full
     runs failed it 3/17 on Chrome, 5/42 on csim (misc83, 2026-12-18).
 
-# ── A wait that is Cuprite's own, inside `set` ──
-- test: "./spec/system/avo/test_helpers_spec.rb:214"
-  reason: |
-    `tag_suggestions` reads the Tagify dropdown's items while its
-    wrapper grows from `max-height: 20px; overflow: hidden` over a
-    300 ms transition; the second item is clipped (correctly not
-    visible) until the transition is ~82 ms old. Avo's real driver
-    is Cuprite, whose `set` on a contenteditable is `delete_text`
-    (which shows the dropdown), a click that waits >= 100 ms, then
-    `type` — that wait is what lets the transition run. A driver
-    command here costs its page a WebDriver round trip's time
-    (find 3 ms, read 2 ms, measured on Selenium + Chrome), which
-    reads the dropdown ~72 ms in; Selenium-sized round trips would
-    be a coin flip too. Driver-shape dependent, not a driver bug
-    (perf88, 2026-12-18; ursm's call).
-
 # ── CodeMirror: real layout engine needed for `.CodeMirror-code` content rendering ──
 #
 # CodeMirror initializes via `CodeMirror.fromTextArea(ta)` which builds
