@@ -23,6 +23,16 @@
     also runs the handler and the saved value is "bazz" rather
     than the expected "".
 
+# ── KV: sets a disabled input ─────────────────────────────────────
+- test: "KeyValueFields without value edit adds a row to meta table and input one row with values"
+  reason: |
+    Sets the value of an input that is `disabled` (the dummy app's
+    Project resource has `disable_editing_values: true`). Cuprite
+    writes it by script; Selenium refuses it in Chrome 159 and
+    Firefox 162, and so does csim.
+- test: "KeyValueFields with value edit adds a row to meta table with key and value"
+  reason: "Sets a disabled input — see the entry above"
+
 # ── Flatpickr: tests depend on Cuprite's synthetic-blur on every set + sleep-based real-time elapsing ──
 #
 # Each Avo time-picker test follows the pattern:
